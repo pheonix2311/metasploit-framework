@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Account - Metasploit API</title>
   <link rel="stylesheet" type="text/css" href="/msf-ws.css">
 </head>
@@ -11,9 +12,18 @@
     function getNewApiToken() {
         loadDoc("POST", "<%= Msf::WebServices::AuthServlet.api_generate_token_path %>", function(xhr) {
             var response = JSON.parse(xhr.responseText);
-            document.getElementById("api-token").innerHTML = response.data.token;
+            document.getElementById("api-token").value = response.data.token;
         }, errorHandler);
         event.preventDefault();
+    }
+
+    function copyApiToken() {
+        var tokenField = document.getElementById("api-token");
+        var copyBtn = document.getElementById("copy-token-btn");
+        navigator.clipboard.writeText(tokenField.value).then(function() {
+            copyBtn.textContent = "Copied!";
+            setTimeout(function() { copyBtn.textContent = "Copy"; }, 2000);
+        });
     }
 
     function errorHandler(xhr) {
@@ -43,7 +53,6 @@
     <li class="dropdown-menu">
       <a href="javascript:void(0)" class="dropdown-btn"><%= warden.user(:user).username %></a>
       <div class="dropdown-content">
-        <a href="#" onclick="getNewApiToken();">Generate New API Token</a>
         <a href="<%= Msf::WebServices::AuthServlet.api_logout_path %>">Log Out</a>
       </div>
     </li>
@@ -53,16 +62,38 @@
   <li><a href="<%= Msf::WebServices::ApiDocsServlet.html_path %>">API Documentation</a></li>
 </ul>
 
-<div style="padding:20px;">
-  <h1>Metasploit API Account</h1>
-
+<div class="page-content">
   <% if warden.authenticated?(:user) %>
-    <div id="api-token-label" class="api-token">Current API Token:</div>
-    <div id="api-token" class="api-token">
-      <%= !warden.user(:user).nil? && !warden.user(:user).persistence_token.nil? ? warden.user(:user).persistence_token : 'none' %>
+    <div class="profile-card">
+      <div class="profile-header">
+        <div class="profile-avatar"><%= warden.user(:user).username[0].upcase %></div>
+        <div class="profile-info">
+          <h1 class="profile-username"><%= warden.user(:user).username %></h1>
+          <p class="profile-role">Metasploit API User</p>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <h2 class="section-title">API Token</h2>
+        <p class="section-description">Use this token to authenticate API requests.</p>
+        <div class="token-row">
+          <input id="api-token" class="token-input" type="text" readonly
+            value="<%= warden.user(:user)&.persistence_token || '' %>"
+            placeholder="No token generated">
+          <button id="copy-token-btn" class="action-btn" onclick="copyApiToken();">Copy</button>
+        </div>
+        <div class="token-actions">
+          <button class="action-btn action-btn-primary" onclick="getNewApiToken();">Generate New Token</button>
+        </div>
+      </div>
     </div>
   <% else %>
-    <div id="not-logged-in-label">You are not currently logged in. Please click <a href="<%= Msf::WebServices::AuthServlet.api_login_path %>">here</a> to be taken to the login page.</div>
+    <div class="profile-card">
+      <p class="not-logged-in" id="not-logged-in-label">
+        You are not currently logged in.
+        Please <a href="<%= Msf::WebServices::AuthServlet.api_login_path %>">log in</a> to view your account.
+      </p>
+    </div>
   <% end %>
 </div>
 
